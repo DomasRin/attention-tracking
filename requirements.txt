@@ -4,3 +4,6 @@ numpy
 screeninfo
 PySide6
 pynput
+mediapipe
+mss
+ultralytics

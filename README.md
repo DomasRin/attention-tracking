@@ -1,46 +1,21 @@
-# Attention Tracking
+# Gaze-Guided Item Identification
 
-Local webcam-based visual attention prototype built with Python and [EyeTrax](https://github.com/ck-zhang/EyeTrax).
+Local webcam-based item identification built with Python, [EyeTrax](https://github.com/ck-zhang/EyeTrax), and a trained YOLO model. It uses gaze to select a screen area, then locally detects a **pen**, **spoon**, or **tin can** in that crop.
 
-The application calibrates gaze estimation, overlays a semi-transparent visualization on the desktop, divides the primary display into four zones, measures how long the user looks at each zone, and exports the results as CSV.
-
-The overlay stays above other application windows, allowing users to observe their gaze distribution while interacting with other content. Camera frames are processed locally and are not saved.
+The application calibrates gaze, shows a small gaze marker and adjustable focus circle over the desktop, and displays the captured crop with detection boxes and confidence scores. It does not divide the screen into zones or export gaze/dwell-time CSVs.
 
 ## How it works
 
-1. EyeTrax performs a 9-point calibration using webcam face and eye landmarks.
-2. The calibrated model predicts screen coordinates for each valid camera frame.
-3. Exponential smoothing reduces movement in the predicted gaze point.
-4. Each point is assigned to one of four screen zones.
-5. Valid consecutive samples contribute to the corresponding zone's dwell time.
-6. A transparent, always-on-top overlay visualizes the four zones and current gaze position.
-7. Pressing Escape ends the session and writes the CSV summary.
-
-## Visualization
-
-The application uses a transparent desktop overlay instead of an opaque fullscreen window.
-
-- Four colored regions represent the screen zones.
-- A green circle indicates the estimated gaze position.
-- The overlay remains above other application windows.
-- Mouse events can pass through the overlay, allowing interaction with underlying applications.
-- Zone opacity can be adjusted independently of the underlying desktop content.
-
-The default opacity is 20%, providing a subtle visualization without completely obscuring the content underneath.
-
-### Zone layout
-
-| Zone | Screen area |
-| --- | --- |
-| `zone_1` | Top-left |
-| `zone_2` | Top-right |
-| `zone_3` | Bottom-left |
-| `zone_4` | Bottom-right |
+1. Calibrate gaze with the on-screen targets and head-pose instructions.
+2. The calibrated model predicts the gaze position from one camera, or optionally two.
+3. A transparent, click-through overlay shows the gaze marker and focus circle.
+4. Use the top-row number keys to adjust the capture area and identify the item under the gaze point.
+5. Press **Escape** to exit.
 
 ## Requirements
 
 - Python 3.10 or newer
-- Webcam
+- One webcam (an optional second webcam can improve gaze estimates)
 - One primary monitor
 - Windows, macOS, or Linux with a graphical desktop
 - PySide6 for transparent overlay rendering
@@ -72,6 +47,9 @@ numpy
 screeninfo
 PySide6
 pynput
+mediapipe
+mss
+ultralytics
 ```
 
 ## Run
@@ -80,56 +58,37 @@ pynput
 python attention_tracker.py
 ```
 
-Look directly at each calibration point. After calibration, the transparent overlay appears over the desktop.
+After calibration, the transparent gaze overlay appears over the desktop. Look at an item on screen and use the **top-row number keys** (not the numpad):
 
-Look around the four zones while using other applications or viewing images. Press **Escape** to finish and create `attention_results.csv`.
+| Key | Action |
+| --- | --- |
+| **7** (not numpad)| Capture the area around the gaze point and identify the item |
+| **8** (not numpad)| Shrink the screenshot area |
+| **9** (not numpad)| Enlarge the screenshot area |
+| Backtick or tilde (~`) | Recenter gaze |
+| **Escape** | Exit |
+
+The focus circle shows the selected capture area. It starts at about 220 × 220 pixels and changes in steps, from 100 × 100 to 1600 × 1600 pixels. Near screen edges, the crop is clipped to the display. The local YOLO model shows confidence-labeled boxes for detected pens, spoons, and tin cans; it does not send images to an online service. The detector predicts bounding boxes, not precise pixel-level silhouettes. Its weights are expected at `ExampleDetect/code/runs/detect/spoon_can_pen-4/weights/best.pt`.
 
 ### Optional arguments
 
-Select a different camera:
+Select a different camera (single-camera mode):
 
 ```bash
-python attention_tracker.py --camera 1
+python attention_tracker.py --camera1 1
 ```
 
-Specify a different CSV output location:
+Use two cameras by specifying both indices:
 
 ```bash
-python attention_tracker.py --output results/session_1.csv
+python attention_tracker.py --camera1 0 --camera2 1
 ```
-
-## Overlay opacity
-
-The overlay opacity controls how strongly the colored zones appear over underlying applications.
-
-| Opacity | Appearance |
-| --- | --- |
-| `0.10` | Very subtle |
-| `0.20` | Light (default) |
-| `0.35` | Clearly visible |
-| `0.50` | Strong |
-
-Opacity is configured in the overlay initialization.
-
-## CSV output
-
-The application exports a CSV file containing the dwell time and percentage for each zone.
-
-```csv
-zone,dwell_seconds,percentage,most_looked_at
-zone_1,5.283,25.93,False
-zone_2,7.718,37.88,True
-zone_3,2.706,13.28,False
-zone_4,4.667,22.91,False
-```
-
-`most_looked_at=True` identifies the zone with the longest recorded dwell time.
 
 ## Privacy
 
 - Webcam frames are processed locally.
 - Camera frames are not saved.
-- Gaze measurements are exported only as aggregated zone dwell times.
+- Screen crops are processed locally and are not saved.
 - No cloud processing or external data transmission is required.
 
 ## Platform compatibility

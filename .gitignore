@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 .DS_Store
 attention_results.csv
+.idea/
+attention_results*.csv

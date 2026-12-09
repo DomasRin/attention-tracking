@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 3
+names: ['can', 'pen', 'spoon']
+
+roboflow:
+  workspace: benass-workspace-7vhik
+  project: my-first-project-d2fos
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/benass-workspace-7vhik/my-first-project-d2fos/dataset/1
